@@ -2,10 +2,10 @@
   "name": "d3visual",
   "version": "1.0.0",
   "private": true,
-  "description": "基于 D3.js 的 GDP 随时间动态可视化（排名竞速 + 动态气泡）",
+  "description": "D3.js 驱动的全球发展数据动态可视化平台（排名竞速 + 动态气泡）",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --open",
     "build": "vite build",
     "preview": "vite preview",
     "standalone": "node scripts/build-standalone.mjs",

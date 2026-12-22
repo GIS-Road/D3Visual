@@ -9,6 +9,8 @@ import { valueAt, extentOf, fmt, fmtYear, colorOf, meta, years, isos, series } f
 const W = 900, H = 620;
 const M = { l: 90, r: 50, t: 70, b: 106 };
 const NOTE1_Y = 588, NOTE2_Y = 608;
+const cityBackground = new Image();
+cityBackground.src = '/images/global-cityscape.png';
 
 function cfg() { return meta.views.bubble; }
 function yearSpan() { return `${years[0]}—${years[years.length - 1]}`; }
@@ -90,10 +92,11 @@ export function renderBubble(svg, frame) {
   let chrome = root.select('g.bubble-chrome');
   if (chrome.empty()) chrome = root.append('g').attr('class', 'bubble-chrome');
   chrome.selectAll('*').remove();
-  chrome.append('rect').attr('width', W).attr('height', H).attr('fill', '#fff');
-  applyText(chrome.append('text'), frame.title, 40, 42, 24, '#0C447C', 500);
-  applyText(chrome.append('text'), frame.subtitle, 40, 70, 13, '#185FA5');
-  applyText(chrome.append('text'), String(frame.year), 860, 54, 46, '#0C447C', 500, 'end');
+  chrome.append('image').attr('href', '/images/global-cityscape.png').attr('width', W).attr('height', H).attr('preserveAspectRatio', 'xMidYMid slice');
+  chrome.append('rect').attr('width', W).attr('height', H).attr('fill', '#061323').attr('opacity', 0.72);
+  applyText(chrome.append('text'), frame.title, 40, 42, 24, '#E5F4FF', 500);
+  applyText(chrome.append('text'), frame.subtitle, 40, 70, 13, '#79B9D7');
+  applyText(chrome.append('text'), String(frame.year), 860, 54, 46, '#BDEEFF', 500, 'end');
 
   let g = root.select('g.bubble-grid');
   if (g.empty()) g = root.append('g').attr('class', 'bubble-grid');
@@ -101,16 +104,16 @@ export function renderBubble(svg, frame) {
   frame.yTicks.forEach(v => {
     const y = frame.yScale(v);
     g.append('line').attr('x1', M.l).attr('x2', W - M.r).attr('y1', y).attr('y2', y)
-      .attr('stroke', '#E6F1FB').attr('stroke-width', 1);
-    applyText(g.append('text'), frame.yTickFmt(v), M.l - 12, y, 12, '#888780', 400, 'end');
+      .attr('stroke', '#1b3b55').attr('stroke-width', 1);
+    applyText(g.append('text'), frame.yTickFmt(v), M.l - 12, y, 12, '#83a2bd', 400, 'end');
   });
   frame.xTicks.forEach(v => {
     const x = frame.xScale(v);
     g.append('line').attr('x1', x).attr('x2', x).attr('y1', M.t).attr('y2', H - M.b)
-      .attr('stroke', '#F4F8FD').attr('stroke-width', 1);
-    applyText(g.append('text'), frame.xTickFmt(v), x, H - M.b + 18, 12, '#888780', 400, 'middle');
+      .attr('stroke', '#142f47').attr('stroke-width', 1);
+    applyText(g.append('text'), frame.xTickFmt(v), x, H - M.b + 18, 12, '#83a2bd', 400, 'middle');
   });
-  applyText(g.append('text'), frame.xLabel, (M.l + W - M.r) / 2, H - M.b + 44, 13, '#185FA5', 400, 'middle');
+  applyText(g.append('text'), frame.xLabel, (M.l + W - M.r) / 2, H - M.b + 44, 13, '#8acbe2', 400, 'middle');
 
   let layer = root.select('g.bubble-layer');
   if (layer.empty()) layer = root.append('g').attr('class', 'bubble-layer');
@@ -125,43 +128,44 @@ export function renderBubble(svg, frame) {
     const gg = d3.select(this);
     gg.select('circle').attr('cx', d.cx).attr('cy', d.cy).attr('r', d.r)
       .attr('fill', colorOf[d.iso] || '#185FA5').attr('fill-opacity', 0.78)
-      .attr('stroke', '#fff').attr('stroke-width', 1.5);
-    applyText(gg.select('.blabel'), d.label, d.cx, d.cy - d.r - 9, 12, '#0C447C', 500, 'middle');
+      .attr('stroke', '#a6eaff').attr('stroke-width', 1.5);
+    applyText(gg.select('.blabel'), d.label, d.cx, d.cy - d.r - 9, 12, '#e0f3ff', 500, 'middle');
   });
-  applyText(chrome.append('text'), frame.notes[0], 40, NOTE1_Y, 12, '#5F5E5A');
-  applyText(chrome.append('text'), frame.notes[1], 40, NOTE2_Y, 12, '#5F5E5A');
+  applyText(chrome.append('text'), frame.notes[0], 40, NOTE1_Y, 12, '#7898b4');
+  applyText(chrome.append('text'), frame.notes[1], 40, NOTE2_Y, 12, '#7898b4');
 }
 
 export function drawBubbleCanvas(ctx, frame) {
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#081a2d'; ctx.fillRect(0, 0, W, H);
+  if (cityBackground.complete && cityBackground.naturalWidth) { ctx.drawImage(cityBackground, 0, 0, W, H); ctx.fillStyle = 'rgba(3, 15, 29, .73)'; ctx.fillRect(0, 0, W, H); }
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   const font = (s, w = 400) => `${w} ${s}px "Microsoft YaHei", "PingFang SC", sans-serif`;
-  ctx.fillStyle = '#0C447C'; ctx.font = font(24, 500); ctx.fillText(frame.title, 40, 42);
-  ctx.fillStyle = '#185FA5'; ctx.font = font(13); ctx.fillText(frame.subtitle, 40, 70);
-  ctx.fillStyle = '#0C447C'; ctx.font = font(46, 500); ctx.textAlign = 'right';
+  ctx.fillStyle = '#E5F4FF'; ctx.font = font(24, 500); ctx.fillText(frame.title, 40, 42);
+  ctx.fillStyle = '#8acbe2'; ctx.font = font(13); ctx.fillText(frame.subtitle, 40, 70);
+  ctx.fillStyle = '#BDEEFF'; ctx.font = font(46, 500); ctx.textAlign = 'right';
   ctx.fillText(String(frame.year), 860, 54); ctx.textAlign = 'left';
   frame.yTicks.forEach(v => {
     const y = frame.yScale(v);
-    ctx.strokeStyle = '#E6F1FB'; ctx.lineWidth = 1;
+    ctx.strokeStyle = '#1b3b55'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(M.l, y); ctx.lineTo(W - M.r, y); ctx.stroke();
-    ctx.fillStyle = '#888780'; ctx.font = font(12); ctx.textAlign = 'right';
+    ctx.fillStyle = '#83a2bd'; ctx.font = font(12); ctx.textAlign = 'right';
     ctx.fillText(frame.yTickFmt(v), M.l - 12, y); ctx.textAlign = 'left';
   });
   frame.xTicks.forEach(v => {
     const x = frame.xScale(v);
-    ctx.fillStyle = '#888780'; ctx.font = font(12); ctx.textAlign = 'middle';
+    ctx.fillStyle = '#83a2bd'; ctx.font = font(12); ctx.textAlign = 'middle';
     ctx.fillText(frame.xTickFmt(v), x, H - M.b + 18); ctx.textAlign = 'left';
   });
-  ctx.fillStyle = '#185FA5'; ctx.font = font(13); ctx.textAlign = 'middle';
+  ctx.fillStyle = '#8acbe2'; ctx.font = font(13); ctx.textAlign = 'middle';
   ctx.fillText(frame.xLabel, (M.l + W - M.r)/2, H - M.b + 44); ctx.textAlign = 'left';
   frame.bubbles.forEach(d => {
     ctx.fillStyle = colorOf[d.iso] || '#185FA5'; ctx.globalAlpha = 0.78;
     ctx.beginPath(); ctx.arc(d.cx, d.cy, d.r, 0, Math.PI*2); ctx.fill();
-    ctx.globalAlpha = 1; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.fillStyle = '#0C447C'; ctx.font = font(12, 500); ctx.textAlign = 'middle';
+    ctx.globalAlpha = 1; ctx.strokeStyle = '#a6eaff'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#e0f3ff'; ctx.font = font(12, 500); ctx.textAlign = 'middle';
     ctx.fillText(d.label, d.cx, d.cy - d.r - 9); ctx.textAlign = 'left';
   });
-  ctx.fillStyle = '#5F5E5A'; ctx.font = font(12);
+  ctx.fillStyle = '#7898b4'; ctx.font = font(12);
   ctx.fillText(frame.notes[0], 40, NOTE1_Y);
   ctx.fillText(frame.notes[1], 40, NOTE2_Y);
 }

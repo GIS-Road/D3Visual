@@ -8,12 +8,22 @@ import * as d3 from 'd3';
 import { frameAt, extentOf, fmt, fmtYear, meta, years, isos } from './data.js';
 
 const W = 900, H = 620;
-const BAR_X = 150, BAR_W = 560;
+const BAR_X = 174, BAR_W = 520;
 const CHART_TOP = 104, CHART_H = 452;
 const NOTE1_Y = 586, NOTE2_Y = 608;
 
 let displayRank = {};
-export function resetRaceMotion() { displayRank = {}; }
+let displayValue = {};
+let previousRank = {};
+const flagImages = new Map();
+const cityBackground = new Image();
+cityBackground.src = '/images/global-cityscape.png';
+function flagImage(iso) {
+  if (!/^[A-Z]{3}$/.test(iso || '')) return null;
+  if (!flagImages.has(iso)) { const img = new Image(); img.src = `/flags/${iso}.svg`; flagImages.set(iso, img); }
+  return flagImages.get(iso);
+}
+export function resetRaceMotion() { displayRank = {}; displayValue = {}; previousRank = {}; }
 
 function raceChannel() { return meta.views.race.channel; }
 function raceFormat() { return meta.channels[raceChannel()].format; }
@@ -40,13 +50,23 @@ export function computeRaceFrame(t, state, smooth = true) {
   const target = {};
   view.forEach((d, i) => { target[d.iso] = i; });
 
+  const rankChanges = {};
   if (smooth) {
     view.forEach(d => {
       const cur = displayRank[d.iso];
       displayRank[d.iso] = cur === undefined ? target[d.iso] : cur + (target[d.iso] - cur) * 0.18;
+      const oldValue = displayValue[d.iso];
+      displayValue[d.iso] = oldValue === undefined ? d.value : oldValue + (d.value - oldValue) * 0.22;
     });
-    Object.keys(displayRank).forEach(iso => { if (!(iso in target)) delete displayRank[iso]; });
+    Object.keys(displayRank).forEach(iso => { if (!(iso in target)) { delete displayRank[iso]; delete displayValue[iso]; } });
+  } else {
+    view.forEach(d => { displayRank[d.iso] = target[d.iso]; displayValue[d.iso] = d.value; });
   }
+  view.forEach(d => {
+    const delta = Math.round(displayRank[d.iso] ?? target[d.iso]) - target[d.iso];
+    rankChanges[d.iso] = delta > 0 ? `↑${delta}` : delta < 0 ? `↓${Math.abs(delta)}` : '';
+  });
+  previousRank = { ...target };
 
   return {
     year: fmtYear(t), scale, rowH, barH,
@@ -56,9 +76,10 @@ export function computeRaceFrame(t, state, smooth = true) {
     notes: noteLines(state),
     rows: view.map(d => ({
       ...d,
-      rank: target[d.iso],
+      rank: target[d.iso], rankChange: rankChanges[d.iso],
+      value: displayValue[d.iso] ?? d.value,
       y: CHART_TOP + (displayRank[d.iso] ?? target[d.iso]) * rowH + rowH / 2,
-      barW: Math.max(2, d.value / scale * BAR_W)
+      barW: Math.max(2, (displayValue[d.iso] ?? d.value) / scale * BAR_W)
     }))
   };
 }
@@ -83,19 +104,23 @@ export function renderRace(svg, frame) {
 
   let layer = root.select('g.race-layer');
   if (layer.empty()) layer = root.append('g').attr('class', 'race-layer');
-  chrome.append('rect').attr('width', W).attr('height', H).attr('fill', '#fff');
-  applyText(chrome.append('text'), frame.title, 40, 44, 24, '#0C447C', 500);
-  applyText(chrome.append('text'), frame.subtitle, 40, 74, 13, '#185FA5');
-  applyText(chrome.append('text'), String(frame.year), 860, 56, 46, '#0C447C', 500, 'end');
+  chrome.append('image').attr('href', '/images/global-cityscape.png').attr('width', W).attr('height', H).attr('preserveAspectRatio', 'xMidYMid slice');
+  chrome.append('rect').attr('width', W).attr('height', H).attr('fill', '#061323').attr('opacity', 0.68);
+  applyText(chrome.append('text'), frame.title, 40, 44, 24, '#E5F4FF', 500);
+  applyText(chrome.append('text'), frame.subtitle, 40, 74, 13, '#79B9D7');
+  applyText(chrome.append('text').attr('class', 'year-display'), String(frame.year), 860, 58, 62, '#D7F7FF', 700, 'end');
+  chrome.append('text').attr('x', 860).attr('y', 82).attr('text-anchor', 'end').attr('font-size', 9).attr('letter-spacing', 3).attr('fill', '#5C91B2').text('GLOBAL YEAR');
   chrome.append('line').attr('x1', 40).attr('x2', 860).attr('y1', 92).attr('y2', 92)
-    .attr('stroke', '#B5D4F4').attr('stroke-width', 1);
-  applyText(chrome.append('text'), frame.notes[0], 40, NOTE1_Y, 12, '#5F5E5A');
-  applyText(chrome.append('text'), frame.notes[1], 40, NOTE2_Y, 12, '#5F5E5A');
+    .attr('stroke', '#244963').attr('stroke-width', 1);
+  applyText(chrome.append('text'), frame.notes[0], 40, NOTE1_Y, 12, '#7898B4');
+  applyText(chrome.append('text'), frame.notes[1], 40, NOTE2_Y, 12, '#7898B4');
 
   const bar = layer.selectAll('g.bar').data(frame.rows, d => d.iso);
   bar.exit().remove();
   const enter = bar.enter().append('g').attr('class', 'bar');
   enter.append('text').attr('class', 'rank');
+  enter.append('text').attr('class', 'rank-change');
+  enter.append('image').attr('class', 'flag-icon').attr('width', 34).attr('height', 23).attr('preserveAspectRatio', 'none').attr('href', d => `/flags/${d.iso}.svg`);
   enter.append('text').attr('class', 'name');
   enter.append('rect').attr('class', 'bar-rect').attr('rx', 4);
   enter.append('text').attr('class', 'value');
@@ -104,31 +129,39 @@ export function renderRace(svg, frame) {
   all.each(function(d) {
     const g = d3.select(this);
     const fs = Math.min(15, Math.max(11, frame.rowH * 0.5));
-    applyText(g.select('.rank'), String(d.rank + 1).padStart(2, '0'), 42, d.y, 13, '#85B7EB', 400);
-    applyText(g.select('.name'), d.name, 80, d.y, fs, '#0C447C', 500);
+    applyText(g.select('.rank'), String(d.rank + 1).padStart(2, '0'), 27, d.y, 12, '#9BDDF5', 700);
+    const trend = d.rankChange || '';
+    applyText(g.select('.rank-change'), trend, 27, d.y + 13, 9, trend.startsWith('↑') ? '#39E6C1' : trend.startsWith('↓') ? '#FFB56B' : '#7EA5BF', 600);
+    g.select('.flag-icon').attr('x', 49).attr('y', d.y - 11.5);
+    applyText(g.select('.name'), d.name, 94, d.y, fs, '#F1F8FF', 550);
     g.select('.bar-rect')
       .attr('x', BAR_X).attr('y', d.y - frame.barH / 2)
       .attr('width', d.barW).attr('height', frame.barH).attr('fill', d.color);
-    applyText(g.select('.value'), frame.fmtv(d.value), BAR_X + d.barW + 10, d.y, fs, '#185FA5', 400);
+    applyText(g.select('.value'), frame.fmtv(d.value), BAR_X + d.barW + 10, d.y, fs, '#9BC8E5', 400);
   });
 }
 
 export function drawRaceCanvas(ctx, frame) {
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#081a2d'; ctx.fillRect(0, 0, W, H);
+  if (cityBackground.complete && cityBackground.naturalWidth) { ctx.drawImage(cityBackground, 0, 0, W, H); ctx.fillStyle = 'rgba(3, 15, 29, .70)'; ctx.fillRect(0, 0, W, H); }
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   const font = (s, w = 400) => `${w} ${s}px "Microsoft YaHei", "PingFang SC", sans-serif`;
-  ctx.fillStyle = '#0C447C'; ctx.font = font(24, 500); ctx.fillText(frame.title, 40, 44);
-  ctx.fillStyle = '#185FA5'; ctx.font = font(13); ctx.fillText(frame.subtitle, 40, 74);
-  ctx.fillStyle = '#0C447C'; ctx.font = font(46, 500); ctx.textAlign = 'right';
-  ctx.fillText(String(frame.year), 860, 56); ctx.textAlign = 'left';
-  ctx.strokeStyle = '#B5D4F4'; ctx.lineWidth = 1;
+  ctx.fillStyle = '#E5F4FF'; ctx.font = font(24, 500); ctx.fillText(frame.title, 40, 44);
+  ctx.fillStyle = '#79B9D7'; ctx.font = font(13); ctx.fillText(frame.subtitle, 40, 74);
+  ctx.fillStyle = '#D7F7FF'; ctx.font = font(62, 700); ctx.textAlign = 'right';
+  ctx.fillText(String(frame.year), 860, 58); ctx.fillStyle = '#5C91B2'; ctx.font = font(9, 500); ctx.fillText('GLOBAL YEAR', 860, 82); ctx.textAlign = 'left';
+  ctx.strokeStyle = '#244963'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(40, 92.5); ctx.lineTo(860, 92.5); ctx.stroke();
 
   frame.rows.forEach(d => {
     const fs = Math.min(15, Math.max(11, frame.rowH * 0.5));
-    ctx.fillStyle = '#85B7EB'; ctx.font = font(13);
-    ctx.fillText(String(d.rank + 1).padStart(2, '0'), 42, d.y);
-    ctx.fillStyle = '#0C447C'; ctx.font = font(fs, 500); ctx.fillText(d.name, 80, d.y);
+    ctx.fillStyle = '#9BDDF5'; ctx.font = font(13, 700);
+    ctx.fillText(String(d.rank + 1).padStart(2, '0'), 27, d.y);
+    const trend = d.rankChange || ''; ctx.font = font(9, 600);
+    ctx.fillStyle = trend.startsWith('↑') ? '#39E6C1' : trend.startsWith('↓') ? '#FFB56B' : '#7EA5BF';
+    ctx.fillText(trend, 27, d.y + 13);
+    const flag = flagImage(d.iso); if (flag?.complete && flag.naturalWidth) ctx.drawImage(flag, 49, d.y - 11.5, 34, 23);
+    ctx.fillStyle = '#F1F8FF'; ctx.font = font(fs, 500); ctx.fillText(d.name, 94, d.y);
     ctx.fillStyle = d.color;
     ctx.beginPath();
     const r = 4, yy = d.y - frame.barH / 2;
@@ -142,11 +175,11 @@ export function drawRaceCanvas(ctx, frame) {
     ctx.lineTo(BAR_X, yy + r);
     ctx.quadraticCurveTo(BAR_X, yy, BAR_X + r, yy);
     ctx.fill();
-    ctx.fillStyle = '#185FA5'; ctx.font = font(fs);
+    ctx.fillStyle = '#9BC8E5'; ctx.font = font(fs);
     ctx.fillText(frame.fmtv(d.value), BAR_X + d.barW + 10, d.y);
   });
 
-  ctx.fillStyle = '#5F5E5A'; ctx.font = font(12);
+  ctx.fillStyle = '#7898B4'; ctx.font = font(12);
   ctx.fillText(frame.notes[0], 40, NOTE1_Y);
   ctx.fillText(frame.notes[1], 40, NOTE2_Y);
 }

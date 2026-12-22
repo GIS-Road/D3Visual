@@ -3,76 +3,59 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>D3Visual · 动态数据可视化</title>
+  <meta name="theme-color" content="#061323">
+  <title>D3Visual · 全球发展数据可视化</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/src/styles.css">
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <h1 id="app-title">载入中…</h1>
-      <p class="subtitle" id="app-subtitle"></p>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <main class="wrap">
+    <header class="hero">
+      <div class="brand-line"><span class="brand-mark"><i></i><i></i><i></i></span><span class="brand-name">D3<span>VISUAL</span></span><span class="brand-divider"></span><span class="brand-caption">GLOBAL DEVELOPMENT DATA STORYTELLING</span></div>
+      <div class="hero-main">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="live-dot"></span> GLOBAL DATA · REAL-TIME STORY</p>
+          <h1 id="app-title">全球发展数据可视化</h1>
+          <p class="subtitle" id="app-subtitle"></p>
+          <div class="hero-tags"><span>动态排名竞速</span><span>多维指标洞察</span><span>全球发展叙事</span></div>
+        </div>
+        <div class="hero-orbit" aria-hidden="true"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="orbit-core"><span>WORLD</span><small>DATA</small></div><i class="orbit-node node-a"></i><i class="orbit-node node-b"></i><i class="orbit-node node-c"></i></div>
+      </div>
+      <div class="hero-foot"><span>DATA IN MOTION</span><span class="hero-foot-line"></span><span>2000 — 2024</span></div>
     </header>
 
-    <div class="template-bar">
-      <span class="template-bar-label">数据模板</span>
-      <div id="template-buttons" class="template-buttons"></div>
-      <label class="tpl-import">＋ 导入自定义<input id="import-json" type="file" accept=".json,application/json"></label>
-    </div>
+    <section class="workspace">
+      <div class="section-heading"><div><div class="section-index">01 / DATA LIBRARY</div><h2>选择数据主题</h2></div><span class="section-hint">切换指标，探索全球发展变化</span></div>
+      <div class="template-bar"><span class="template-bar-label">数据模板</span><div id="template-buttons" class="template-buttons"></div><label class="tpl-import">＋ 导入自定义<input id="import-json" type="file" accept=".json,application/json"></label></div>
 
-    <div class="view-switch" role="tablist" aria-label="视图切换">
-      <button id="view-race" class="tab active" role="tab" aria-selected="true">排名竞速</button>
-      <button id="view-bubble" class="tab" role="tab" aria-selected="false">动态气泡</button>
-    </div>
+      <div class="section-heading chart-heading"><div><div class="section-index">02 / VISUAL ANALYTICS</div><h2>全球国家发展实力演进</h2></div><span class="section-hint">旗帜识别 · 动态竞速 · 年度对比</span></div>
+      <div class="view-switch" role="tablist" aria-label="视图切换"><button id="view-race" class="tab active" role="tab" aria-selected="true"><span class="tab-symbol">▤</span>排名竞速</button><button id="view-bubble" class="tab" role="tab" aria-selected="false"><span class="tab-symbol">◉</span>动态气泡</button></div>
+      <div class="stage-shell">
+        <div class="stage-topline"><span>WORLD DEVELOPMENT INDEX <b>● LIVE VISUALIZATION</b></span><span>DATA STORY / 01</span></div>
+        <div class="stage" id="visual-stage"><svg id="chart" width="900" height="620" role="img" aria-label="随时间变化的动态可视化图表"></svg><canvas id="video-preview" width="1600" height="900" aria-label="16比9视频录制预览"></canvas></div>
+        <div class="stage-bottomline"><span>POWERED BY D3.JS · GLOBAL DATA</span><span>SOURCE: WORLD BANK / WDI</span></div>
+      </div>
 
-    <div class="stage">
-      <svg id="chart" width="900" height="620" role="img" aria-label="随时间变化的动态可视化图表"></svg>
-    </div>
-
-    <div class="controls">
-      <button id="play" class="primary">播放</button>
-      <button id="reset">重置</button>
-      <label>年份 <input id="year-slider" type="range" min="0" max="24" step="1" value="0"></label>
-      <span id="year-label" class="year-label">—</span>
-      <label>速度
-        <select id="speed">
-          <option value="900">0.5×</option>
-          <option value="550" selected>1×</option>
-          <option value="280">2×</option>
-        </select>
-      </label>
-      <label>显示
-        <select id="topn">
-          <option value="8">前 8</option>
-          <option value="12" selected>前 12</option>
-        </select>
-      </label>
-      <label>尺度
-        <select id="scale-mode">
-          <option value="auto" selected>自适应</option>
-          <option value="fixed">固定尺度</option>
-        </select>
-      </label>
-    </div>
-
-    <div class="controls export-row">
-      <button id="export-png">下载当前帧 PNG</button>
-      <button id="export-gif">导出 GIF 动图</button>
-      <button id="export-csv">下载数据 CSV</button>
-      <button id="download-template">下载当前模板</button>
-      <span id="status" class="status" aria-live="polite"></span>
-    </div>
-
-    <details class="notes">
-      <summary>数据来源与口径说明</summary>
-      <div id="notes-content"></div>
-    </details>
-
-    <details class="notes">
-      <summary id="data-table-summary">原始数据表</summary>
-      <div class="tablebox" id="data-table"></div>
-    </details>
-  </div>
+      <div class="section-heading control-heading"><div><div class="section-index">03 / PLAYBACK CONTROL</div><h2>时间轴与动画控制</h2></div><span class="section-hint">拖动时间轴，回看指标演变</span></div>
+      <div class="controls">
+        <button id="play" class="primary"><span class="play-icon">▶</span>播放</button><button id="reset" class="secondary">↺ 重置</button>
+        <label class="year-control">年份 <input id="year-slider" type="range" min="0" max="24" step="1" value="0"></label><span id="year-label" class="year-label">—</span>
+        <label>速度<select id="speed"><option value="900">0.5×</option><option value="550" selected>1×</option><option value="280">2×</option></select></label>
+        <label>显示<select id="topn"><option value="8">前 8</option><option value="12" selected>前 12</option></select></label>
+        <label>尺度<select id="scale-mode"><option value="auto" selected>自适应</option><option value="fixed">固定尺度</option></select></label>
+      </div>
+      <div class="record-panel" id="record-panel">
+        <div class="record-panel-head"><div><div class="section-index">05 / VIDEO STUDIO</div><h2>视频录制模式</h2><p>16:9 横屏 · 自动播放完整年份 · 片头 / 片尾 / 数据来源字幕</p></div><span class="record-format">1920 × 1080 · 30 FPS</span></div>
+        <div class="record-options"><label>视频时长<select id="record-duration"><option value="30">30 秒</option><option value="45" selected>45 秒</option><option value="60">60 秒</option><option value="90">90 秒</option><option value="120">120 秒</option></select></label><label>片头时长<select id="intro-duration"><option value="3" selected>3 秒</option><option value="5">5 秒</option><option value="6">6 秒</option></select></label><label>片尾时长<select id="outro-duration"><option value="3" selected>3 秒</option><option value="5">5 秒</option><option value="6">6 秒</option></select></label><label class="record-title-field">视频标题<input id="record-title" type="text" value="全球国家发展实力演进"></label><button id="record-start" class="record-start">● 开始录制</button><button id="record-stop" class="record-stop" disabled>■ 停止录制</button></div>
+        <p class="record-help" id="record-status" aria-live="polite">录制将从当前数据集的第一年开始，自动播放至最后一年。生成 WebM 视频，可用剪辑软件转换为 MP4。</p>
+      </div>
+      <div class="section-heading export-heading"><div><div class="section-index">04 / EXPORT & SHARE</div><h2>成果输出</h2></div></div>
+      <div class="controls export-row"><button id="export-png" class="export-btn"><span>▧</span>下载当前帧 PNG</button><button id="export-gif" class="export-btn featured"><span>◌</span>导出 GIF 动图</button><button id="export-csv" class="export-btn"><span>⇩</span>下载数据 CSV</button><button id="download-template" class="export-btn"><span>＋</span>下载当前模板</button><span id="status" class="status" aria-live="polite"></span></div>
+      <div class="info-grid"><details class="notes"><summary><span class="info-icon">i</span>数据来源与口径说明<span class="summary-plus">＋</span></summary><div id="notes-content"></div></details><details class="notes"><summary><span class="info-icon">▦</span><span id="data-table-summary">原始数据表</span><span class="summary-plus">＋</span></summary><div class="tablebox" id="data-table"></div></details></div>
+    </section>
+    <footer class="footer"><span class="footer-brand">D3<span>VISUAL</span></span><span>让数据讲述世界发展的故事</span><span>GLOBAL DATA · VISUAL STORIES</span></footer>
+  </main>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

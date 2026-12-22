@@ -187,6 +187,127 @@ document.getElementById('download-template').onclick = () => {
   status('当前模板已下载：按同结构填 series.channels 数值即可导入');
 };
 
+
+// ---- 16:9 视频录制工作室 ----
+const videoCanvas = document.getElementById('video-preview');
+const videoCtx = videoCanvas.getContext('2d');
+const recordPanel = document.getElementById('record-panel');
+const recordStatus = document.getElementById('record-status');
+const recordStart = document.getElementById('record-start');
+const recordStop = document.getElementById('record-stop');
+let mediaRecorder = null, recordStream = null, recordRaf = null, recordStartedAt = 0;
+let chartImage = null, chartImageUrl = null, recordChunks = [];
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+function drawVideoFrame(phase, elapsed, total, introSec, outroSec, title) {
+  const w = videoCanvas.width, h = videoCanvas.height;
+  const g = videoCtx.createLinearGradient(0, 0, w, h);
+  g.addColorStop(0, '#061629'); g.addColorStop(.55, '#0a2944'); g.addColorStop(1, '#03101f');
+  videoCtx.fillStyle = g; videoCtx.fillRect(0, 0, w, h);
+  // 轻量数字网格与光点
+  videoCtx.strokeStyle = 'rgba(73,167,220,.10)'; videoCtx.lineWidth = 1;
+  for (let x=0;x<w;x+=80) { videoCtx.beginPath(); videoCtx.moveTo(x,0); videoCtx.lineTo(x,h); videoCtx.stroke(); }
+  for (let y=0;y<h;y+=80) { videoCtx.beginPath(); videoCtx.moveTo(0,y); videoCtx.lineTo(w,y); videoCtx.stroke(); }
+  videoCtx.fillStyle = '#eaf7ff'; videoCtx.textAlign = 'left';
+  if (phase === 'intro') {
+    videoCtx.textAlign = 'center';
+    videoCtx.fillStyle = '#53d8f4'; videoCtx.font = '600 25px Arial, sans-serif'; videoCtx.fillText('D3VISUAL  /  GLOBAL DATA STORY', w/2, 300);
+    videoCtx.fillStyle = '#f1f8ff'; videoCtx.font = '700 64px "Microsoft YaHei", sans-serif'; videoCtx.fillText(title, w/2, 405);
+    videoCtx.fillStyle = '#9fc2df'; videoCtx.font = '28px "Microsoft YaHei", sans-serif'; videoCtx.fillText(`${yearsNow()[0]} — ${yearsNow().at(-1)}  ·  全球发展数据动态叙事`, w/2, 470);
+    videoCtx.strokeStyle = 'rgba(0,217,255,.65)'; videoCtx.beginPath(); videoCtx.moveTo(440,520); videoCtx.lineTo(1160,520); videoCtx.stroke();
+    videoCtx.fillStyle = '#7fa6c5'; videoCtx.font = '20px Arial'; videoCtx.fillText('POWERED BY D3.JS', w/2, 570);
+  } else {
+    if (chartImage) {
+      const maxW = 1450, maxH = 735, scale = Math.min(maxW/chartImage.width, maxH/chartImage.height);
+      const dw = chartImage.width*scale, dh=chartImage.height*scale;
+      videoCtx.drawImage(chartImage, (w-dw)/2, 82+(maxH-dh)/2, dw, dh);
+    }
+    // 顶部标题与年度数字
+    videoCtx.textAlign = 'left'; videoCtx.fillStyle = '#8edcf2'; videoCtx.font = '600 19px Arial'; videoCtx.fillText('D3VISUAL  /  GLOBAL DEVELOPMENT', 74, 48);
+    videoCtx.textAlign = 'right'; videoCtx.fillStyle = '#eafaff'; videoCtx.font = '700 76px Arial, sans-serif';
+    const f = currentFrame(getState()); videoCtx.shadowColor='rgba(0,217,255,.45)'; videoCtx.shadowBlur=18; videoCtx.fillText(String(f.year), 1525, 145); videoCtx.shadowBlur=0;
+    // 底部来源与时间进度字幕
+    const meta = Data.meta;
+    videoCtx.fillStyle='rgba(3,15,28,.88)'; videoCtx.fillRect(0,830,w,70);
+    videoCtx.textAlign='left'; videoCtx.fillStyle='#d5eafa'; videoCtx.font='20px "Microsoft YaHei", sans-serif';
+    videoCtx.fillText(`数据来源：${meta.source || '数据集来源说明'}`, 70, 870);
+    videoCtx.textAlign='right'; videoCtx.fillStyle='#7fa9c7'; videoCtx.font='17px Arial'; videoCtx.fillText(`SOURCE · ${meta.lastUpdated || meta.fetchedAt || '数据口径见说明'}`, 1530, 870);
+    videoCtx.fillStyle='rgba(0,217,255,.18)'; videoCtx.fillRect(0,895,w,5);
+    videoCtx.fillStyle='#00d9ff'; videoCtx.fillRect(0,895,w*Math.min(1,elapsed/total),5);
+    if (phase === 'outro') {
+      videoCtx.fillStyle='rgba(2,12,24,.82)'; videoCtx.fillRect(0,0,w,h);
+      videoCtx.textAlign='center'; videoCtx.fillStyle='#f0f9ff'; videoCtx.font='700 58px "Microsoft YaHei", sans-serif'; videoCtx.fillText('数据映照世界 · 洞察发展未来',w/2,420);
+      videoCtx.fillStyle='#7fdcf0'; videoCtx.font='24px Arial'; videoCtx.fillText('D3VISUAL  ·  GLOBAL DATA STORIES',w/2,485);
+      videoCtx.fillStyle='#b5cce0'; videoCtx.font='19px "Microsoft YaHei", sans-serif'; videoCtx.fillText(`数据来源：${meta.source || '详见数据说明'}  |  指标口径以原始数据为准`,w/2,555);
+    }
+  }
+}
+
+async function captureSvgImage() {
+  if (chartImageUrl) URL.revokeObjectURL(chartImageUrl);
+  const clone = svg.cloneNode(true); clone.setAttribute('xmlns','http://www.w3.org/2000/svg');
+  const xml = new XMLSerializer().serializeToString(clone);
+  chartImageUrl = URL.createObjectURL(new Blob([xml],{type:'image/svg+xml;charset=utf-8'}));
+  const img = new Image();
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=chartImageUrl;});
+  chartImage = img;
+}
+
+function stopVideoRecording() {
+  if (recordRaf) cancelAnimationFrame(recordRaf); recordRaf=null;
+  if (getState().playing) setState({playing:false}); stopLoop(); playBtn.textContent='播放';
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+  recordStart.disabled=false; recordStop.disabled=true;
+}
+
+recordStart.onclick = async () => {
+  if (!('MediaRecorder' in window) || !videoCanvas.captureStream) {
+    recordStatus.textContent='当前浏览器不支持网页视频录制，请使用最新版 Chrome 或 Edge。'; return;
+  }
+  const total = Number(document.getElementById('record-duration').value);
+  const introSec = Number(document.getElementById('intro-duration').value);
+  const outroSec = Number(document.getElementById('outro-duration').value);
+  if (introSec + outroSec >= total - 3) { recordStatus.textContent='片头和片尾总时长需至少比视频总时长少 3 秒。'; return; }
+  try {
+    setState({playing:false,t:0,view:'race'}); stopLoop(); resetRaceMotion();
+    document.getElementById('view-race').click();
+    const speed = Math.max(50, (total-introSec-outroSec)*1000/Math.max(1,yearsNow().length-1));
+    setState({t:0,speed,playing:false}); draw(getState());
+    await captureSvgImage();
+    recordChunks=[]; recordStream=videoCanvas.captureStream(30);
+    const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+    mediaRecorder = new MediaRecorder(recordStream,{mimeType:mime,videoBitsPerSecond:8000000});
+    mediaRecorder.ondataavailable=e=>{if(e.data && e.data.size)recordChunks.push(e.data);};
+    mediaRecorder.onstop=()=>{
+      const blob=new Blob(recordChunks,{type:'video/webm'}); const url=URL.createObjectURL(blob);
+      const a=document.createElement('a'); a.href=url; a.download=`D3Visual_${Data.meta.title || '全球数据'}_${total}s.webm`; document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),10000); recordStream?.getTracks().forEach(t=>t.stop());
+      recordStatus.textContent=`录制完成，视频大小 ${(blob.size/1024/1024).toFixed(1)} MB。已下载 WebM 文件；如需公众号常用 MP4，可用剪辑软件转换。`;
+      recordPanel.classList.remove('recording'); document.body.classList.remove('video-recording');
+    };
+    recordPanel.classList.add('recording'); document.body.classList.add('video-recording'); recordStart.disabled=true; recordStop.disabled=false;
+    recordStatus.textContent='正在录制…请保持页面在前台，录制期间不要切换标签页。';
+    mediaRecorder.start(250); recordStartedAt=performance.now();
+    const title=document.getElementById('record-title').value || Data.meta.title;
+    const durationMs=total*1000, introMs=introSec*1000, outroMs=outroSec*1000, playMs=durationMs-introMs-outroMs;
+    function renderCapture(now) {
+      const elapsed=now-recordStartedAt;
+      if(elapsed<introMs){drawVideoFrame('intro',elapsed/1000,total,introSec,outroSec,title);}
+      else if(elapsed<durationMs-outroMs){
+        const progress=(elapsed-introMs)/playMs;
+        const t=progress*(yearsNow().length-1); setState({t}); draw(getState());
+        // 同步更新 SVG 快照，供 Canvas 合成
+        if (Math.floor(elapsed/100)%2===0) captureSvgImage().then(()=>drawVideoFrame('chart',elapsed/1000,total,introSec,outroSec,title)).catch(()=>{});
+        drawVideoFrame('chart',elapsed/1000,total,introSec,outroSec,title);
+      } else { drawVideoFrame('outro',elapsed/1000,total,introSec,outroSec,title); }
+      if(elapsed>=durationMs){stopVideoRecording();return;}
+      recordRaf=requestAnimationFrame(renderCapture);
+    }
+    recordRaf=requestAnimationFrame(renderCapture);
+  } catch(err) { recordStatus.textContent='启动录制失败：'+err.message; recordStart.disabled=false; recordStop.disabled=true; recordPanel.classList.remove('recording'); document.body.classList.remove('video-recording'); }
+};
+recordStop.onclick=stopVideoRecording;
+
 // 首帧
 buildTemplateButtons();
 refreshStatic();
