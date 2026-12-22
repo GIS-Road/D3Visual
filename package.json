@@ -1,0 +1,24 @@
+{
+  "name": "d3visual",
+  "version": "1.0.0",
+  "private": true,
+  "description": "基于 D3.js 的 GDP 随时间动态可视化（排名竞速 + 动态气泡）",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "standalone": "node scripts/build-standalone.mjs",
+    "fetch-data": "node scripts/fetch-data.js",
+    "fetch-dataset": "node scripts/fetch-dataset.js",
+    "build-templates": "node scripts/build-templates.js"
+  },
+  "dependencies": {
+    "d3": "^7.9.0",
+    "gif.js": "^0.2.0"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.3.0",
+    "vite": "^5.4.11"
+  }
+}

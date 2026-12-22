@@ -1,0 +1,30 @@
+{
+  "_guide": "抓取配置：channels 定义要抓的 WDI 指标通道；meta.views 定义两个视图各用哪个通道；改这份文件后运行 node scripts/fetch-dataset.js 重新生成 data/dataset.json",
+  "meta": {
+    "title": "城镇化率随时间变化 · D3Visual",
+    "subtitle": "世界银行 WDI · 2000—2024 · 12 个主要经济体",
+    "source": "World Bank Open Data / World Development Indicators (WDI)",
+    "sourceUrl": "https://data.worldbank.org/",
+    "note": "本示例刻意不用 GDP，用于证明引擎通用：竞速用城镇化率，气泡用 X=互联网使用率、Y=预期寿命、气泡大小=人口。四个指标口径各自独立，不可跨视图相减。",
+    "channels": {
+      "urbanRate": { "code": "SP.URB.TOTL.IN.ZS", "unit": "%", "label": "城镇化率", "format": "percent", "sourceUrl": "https://data.worldbank.org/indicator/SP.URB.TOTL.IN.ZS" },
+      "internetUse": { "code": "IT.NET.USER.ZS", "unit": "%", "label": "互联网使用率", "format": "percent", "sourceUrl": "https://data.worldbank.org/indicator/IT.NET.USER.ZS" },
+      "lifeExpectancy": { "code": "SP.DYN.LE00.IN", "unit": "岁", "label": "预期寿命", "format": "number", "sourceUrl": "https://data.worldbank.org/indicator/SP.DYN.LE00.IN" },
+      "population": { "code": "SP.POP.TOTL", "unit": "人", "label": "人口", "format": "people", "sourceUrl": "https://data.worldbank.org/indicator/SP.POP.TOTL" }
+    },
+    "views": {
+      "race": { "channel": "urbanRate", "title": "城镇化率排名变化", "subtitle": "世界银行 WDI · SP.URB.TOTL.IN.ZS", "axisLabel": "城镇化率（%）" },
+      "bubble": { "x": "internetUse", "y": "lifeExpectancy", "size": "population", "title": "互联网使用率 与 预期寿命 · 动态气泡", "subtitle": "气泡大小 = 人口 · 世界银行 WDI" }
+    },
+    "notes": [
+      "四个指标来自世界银行 WDI，指标代码见下；口径各自独立，不可跨视图拼接或相减。",
+      "帧间线性插值仅为动画过渡、非统计值；颜色按末帧竞速指标排名锁定主体，不随名次变化。"
+    ]
+  },
+  "countries": ["USA", "CHN", "DEU", "JPN", "IND", "GBR", "FRA", "ITA", "RUS", "CAN", "BRA", "KOR"],
+  "countryNames": {
+    "USA": "美国", "CHN": "中国", "DEU": "德国", "JPN": "日本", "IND": "印度", "GBR": "英国",
+    "FRA": "法国", "ITA": "意大利", "RUS": "俄罗斯", "CAN": "加拿大", "BRA": "巴西", "KOR": "韩国"
+  },
+  "years": { "from": 2000, "to": 2024 }
+}

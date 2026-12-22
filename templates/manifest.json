@@ -1,0 +1,26 @@
+[
+  {
+    "id": "gdp",
+    "name": "GDP",
+    "desc": "现价美元总量 · 12 经济体 · 2000—2024",
+    "file": "gdp.json"
+  },
+  {
+    "id": "population",
+    "name": "人口",
+    "desc": "年末人口 · 12 经济体 · 2000—2024",
+    "file": "population.json"
+  },
+  {
+    "id": "urbanization",
+    "name": "城镇化率",
+    "desc": "城镇人口占比 · 12 经济体 · 2000—2024",
+    "file": "urbanization.json"
+  },
+  {
+    "id": "internet",
+    "name": "互联网使用率",
+    "desc": "互联网用户占比 · 12 经济体 · 2000—2024",
+    "file": "internet.json"
+  }
+]

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>D3Visual · 动态数据可视化</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1 id="app-title">载入中…</h1>
+      <p class="subtitle" id="app-subtitle"></p>
+    </header>
+
+    <div class="template-bar">
+      <span class="template-bar-label">数据模板</span>
+      <div id="template-buttons" class="template-buttons"></div>
+      <label class="tpl-import">＋ 导入自定义<input id="import-json" type="file" accept=".json,application/json"></label>
+    </div>
+
+    <div class="view-switch" role="tablist" aria-label="视图切换">
+      <button id="view-race" class="tab active" role="tab" aria-selected="true">排名竞速</button>
+      <button id="view-bubble" class="tab" role="tab" aria-selected="false">动态气泡</button>
+    </div>
+
+    <div class="stage">
+      <svg id="chart" width="900" height="620" role="img" aria-label="随时间变化的动态可视化图表"></svg>
+    </div>
+
+    <div class="controls">
+      <button id="play" class="primary">播放</button>
+      <button id="reset">重置</button>
+      <label>年份 <input id="year-slider" type="range" min="0" max="24" step="1" value="0"></label>
+      <span id="year-label" class="year-label">—</span>
+      <label>速度
+        <select id="speed">
+          <option value="900">0.5×</option>
+          <option value="550" selected>1×</option>
+          <option value="280">2×</option>
+        </select>
+      </label>
+      <label>显示
+        <select id="topn">
+          <option value="8">前 8</option>
+          <option value="12" selected>前 12</option>
+        </select>
+      </label>
+      <label>尺度
+        <select id="scale-mode">
+          <option value="auto" selected>自适应</option>
+          <option value="fixed">固定尺度</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="controls export-row">
+      <button id="export-png">下载当前帧 PNG</button>
+      <button id="export-gif">导出 GIF 动图</button>
+      <button id="export-csv">下载数据 CSV</button>
+      <button id="download-template">下载当前模板</button>
+      <span id="status" class="status" aria-live="polite"></span>
+    </div>
+
+    <details class="notes">
+      <summary>数据来源与口径说明</summary>
+      <div id="notes-content"></div>
+    </details>
+
+    <details class="notes">
+      <summary id="data-table-summary">原始数据表</summary>
+      <div class="tablebox" id="data-table"></div>
+    </details>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
