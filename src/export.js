@@ -14,28 +14,17 @@ function saveBlob(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
-/** SVG → PNG（内联字体样式，避免导出丢字） */
-export function exportPNG(svg, state, frameFn, statusFn) {
+/** PNG：直接用 Canvas 渲染链路，保留城市背景与国旗（避免 SVG 转图片丢外链资源） */
+export function exportPNG(state, frameFn, statusFn) {
   statusFn?.('正在生成 PNG…');
   try {
-    const clone = svg.cloneNode(true);
-    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-    const xml = new XMLSerializer().serializeToString(clone);
-    const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = 1800; canvas.height = 1240; // 2× 高清
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.scale(2, 2);
-      ctx.drawImage(img, 0, 0);
-      canvas.toBlob(b => { saveBlob(b, `D3Visual_${state.view}_${frameFn().year}.png`); statusFn?.('PNG 已下载'); });
-      URL.revokeObjectURL(url);
-    };
-    img.onerror = () => { statusFn?.('PNG 生成失败'); URL.revokeObjectURL(url); };
-    img.src = url;
+    const canvas = document.createElement('canvas');
+    canvas.width = 1800; canvas.height = 1240; // 2× 高清
+    const ctx = canvas.getContext('2d');
+    ctx.scale(2, 2);
+    const drawFn = state.view === 'race' ? drawRaceCanvas : drawBubbleCanvas;
+    drawFn(ctx, frameFn());
+    canvas.toBlob(b => { saveBlob(b, `D3Visual_${state.view}_${frameFn().year}.png`); statusFn?.('PNG 已下载'); });
   } catch (e) {
     statusFn?.('PNG 生成失败：' + e.message);
   }

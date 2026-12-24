@@ -6,8 +6,8 @@
  */
 import { getState, setState, subscribe } from './state.js';
 import * as Data from './data.js';
-import { computeRaceFrame, renderRace, resetRaceMotion } from './render-race.js';
-import { computeBubbleFrame, renderBubble } from './render-bubble.js';
+import { computeRaceFrame, renderRace, drawRaceCanvas, resetRaceMotion } from './render-race.js';
+import { computeBubbleFrame, renderBubble, drawBubbleCanvas } from './render-bubble.js';
 import { exportPNG, exportGIF, exportCSV } from './export.js';
 import { templateList, getTemplate, getTemplateInfo } from './templates.js';
 
@@ -24,12 +24,14 @@ const isosNow = () => Data.isos;
 function currentFrame(s) {
   return s.view === 'race' ? computeRaceFrame(s.t, s, true) : computeBubbleFrame(s.t);
 }
+let lastFrame = null;
 function draw(s) {
   if (!yearsNow().length) return;
   const f = currentFrame(s);
   if (s.view === 'race') renderRace(svg, f); else renderBubble(svg, f);
   yearLabel.textContent = f.year;
   slider.value = Math.round(s.t);
+  lastFrame = f;
   return f;
 }
 subscribe(s => draw(s));
@@ -87,7 +89,7 @@ document.getElementById('view-bubble').onclick = () => setView('bubble');
 
 document.getElementById('export-png').onclick = () => {
   const s = getState();
-  exportPNG(svg, s, () => currentFrame(s), status);
+  exportPNG(s, () => currentFrame(s), status);
 };
 document.getElementById('export-gif').onclick = () => exportGIF(getState(), status);
 document.getElementById('export-csv').onclick = () => exportCSV(status);
@@ -196,7 +198,10 @@ const recordStatus = document.getElementById('record-status');
 const recordStart = document.getElementById('record-start');
 const recordStop = document.getElementById('record-stop');
 let mediaRecorder = null, recordStream = null, recordRaf = null, recordStartedAt = 0;
-let chartImage = null, chartImageUrl = null, recordChunks = [];
+const chartCanvas = document.createElement('canvas');
+chartCanvas.width = 900; chartCanvas.height = 620;
+const chartCtx = chartCanvas.getContext('2d');
+let chartImage = null, recordChunks = [];
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 function drawVideoFrame(phase, elapsed, total, introSec, outroSec, title) {
@@ -243,14 +248,11 @@ function drawVideoFrame(phase, elapsed, total, introSec, outroSec, title) {
   }
 }
 
-async function captureSvgImage() {
-  if (chartImageUrl) URL.revokeObjectURL(chartImageUrl);
-  const clone = svg.cloneNode(true); clone.setAttribute('xmlns','http://www.w3.org/2000/svg');
-  const xml = new XMLSerializer().serializeToString(clone);
-  chartImageUrl = URL.createObjectURL(new Blob([xml],{type:'image/svg+xml;charset=utf-8'}));
-  const img = new Image();
-  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=chartImageUrl;});
-  chartImage = img;
+/** 与 GIF 导出共用 Canvas 绘制链路，保留城市背景图与各国国旗 */
+function captureChartImage(frame, view) {
+  if (view === 'race') drawRaceCanvas(chartCtx, frame);
+  else drawBubbleCanvas(chartCtx, frame);
+  chartImage = chartCanvas;
 }
 
 function stopVideoRecording() {
@@ -273,7 +275,7 @@ recordStart.onclick = async () => {
     document.getElementById('view-race').click();
     const speed = Math.max(50, (total-introSec-outroSec)*1000/Math.max(1,yearsNow().length-1));
     setState({t:0,speed,playing:false}); draw(getState());
-    await captureSvgImage();
+    captureChartImage(lastFrame, getState().view);
     recordChunks=[]; recordStream=videoCanvas.captureStream(30);
     const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
     mediaRecorder = new MediaRecorder(recordStream,{mimeType:mime,videoBitsPerSecond:8000000});
@@ -295,9 +297,8 @@ recordStart.onclick = async () => {
       if(elapsed<introMs){drawVideoFrame('intro',elapsed/1000,total,introSec,outroSec,title);}
       else if(elapsed<durationMs-outroMs){
         const progress=(elapsed-introMs)/playMs;
-        const t=progress*(yearsNow().length-1); setState({t}); draw(getState());
-        // 同步更新 SVG 快照，供 Canvas 合成
-        if (Math.floor(elapsed/100)%2===0) captureSvgImage().then(()=>drawVideoFrame('chart',elapsed/1000,total,introSec,outroSec,title)).catch(()=>{});
+        const t=progress*(yearsNow().length-1); setState({t});
+        captureChartImage(lastFrame, getState().view);
         drawVideoFrame('chart',elapsed/1000,total,introSec,outroSec,title);
       } else { drawVideoFrame('outro',elapsed/1000,total,introSec,outroSec,title); }
       if(elapsed>=durationMs){stopVideoRecording();return;}

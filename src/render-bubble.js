@@ -8,23 +8,10 @@ import { valueAt, extentOf, fmt, fmtYear, colorOf, meta, years, isos, series } f
 
 const W = 900, H = 620;
 const M = { l: 90, r: 50, t: 70, b: 106 };
-const NOTE1_Y = 588, NOTE2_Y = 608;
 const cityBackground = new Image();
 cityBackground.src = '/images/global-cityscape.png';
 
 function cfg() { return meta.views.bubble; }
-function yearSpan() { return `${years[0]}—${years[years.length - 1]}`; }
-
-function noteLines() {
-  const b = cfg();
-  const desc = [b.x, b.y, b.size].map(k => {
-    const ch = meta.channels[k];
-    return `${ch.label} ${ch.code}（${ch.unit}）`;
-  }).join(' · ');
-  const first = meta.notes?.[0] || `数据来源：${meta.source} · ${desc} · ${yearSpan()}`;
-  const second = meta.notes?.[1] || '注：帧间线性插值仅为动画过渡、非统计值；颜色按末帧排名锁定主体';
-  return [first, second];
-}
 
 /** 轴刻度文字：按通道 format 决定显示方式 */
 function tickFmt(v, format) {
@@ -60,7 +47,6 @@ export function computeBubbleFrame(t) {
 
   return {
     year: fmtYear(t),
-    notes: noteLines(),
     xLabel: `${meta.channels[b.x].label}（${meta.channels[b.x].unit}）`,
     yLabel: `${meta.channels[b.y].label}（${meta.channels[b.y].unit}）`,
     xTickFmt: v => tickFmt(v, meta.channels[b.x].format),
@@ -131,8 +117,6 @@ export function renderBubble(svg, frame) {
       .attr('stroke', '#a6eaff').attr('stroke-width', 1.5);
     applyText(gg.select('.blabel'), d.label, d.cx, d.cy - d.r - 9, 12, '#e0f3ff', 500, 'middle');
   });
-  applyText(chrome.append('text'), frame.notes[0], 40, NOTE1_Y, 12, '#7898b4');
-  applyText(chrome.append('text'), frame.notes[1], 40, NOTE2_Y, 12, '#7898b4');
 }
 
 export function drawBubbleCanvas(ctx, frame) {
@@ -165,7 +149,4 @@ export function drawBubbleCanvas(ctx, frame) {
     ctx.fillStyle = '#e0f3ff'; ctx.font = font(12, 500); ctx.textAlign = 'middle';
     ctx.fillText(d.label, d.cx, d.cy - d.r - 9); ctx.textAlign = 'left';
   });
-  ctx.fillStyle = '#7898b4'; ctx.font = font(12);
-  ctx.fillText(frame.notes[0], 40, NOTE1_Y);
-  ctx.fillText(frame.notes[1], 40, NOTE2_Y);
 }

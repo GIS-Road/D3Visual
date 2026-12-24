@@ -5,12 +5,11 @@
  * 排名位置用指数平滑，避免数值交叉时条形瞬间跳位。
  */
 import * as d3 from 'd3';
-import { frameAt, extentOf, fmt, fmtYear, meta, years, isos } from './data.js';
+import { frameAt, extentOf, fmt, fmtYear, meta } from './data.js';
 
 const W = 900, H = 620;
 const BAR_X = 174, BAR_W = 520;
 const CHART_TOP = 104, CHART_H = 452;
-const NOTE1_Y = 586, NOTE2_Y = 608;
 
 let displayRank = {};
 let displayValue = {};
@@ -27,17 +26,6 @@ export function resetRaceMotion() { displayRank = {}; displayValue = {}; previou
 
 function raceChannel() { return meta.views.race.channel; }
 function raceFormat() { return meta.channels[raceChannel()].format; }
-function yearSpan() { return `${years[0]}—${years[years.length - 1]}`; }
-
-export function noteLines(state) {
-  const ch = meta.channels[raceChannel()];
-  const scaleTxt = state.scaleMode === 'fixed'
-    ? '固定尺度（全期最大值）' : '自适应尺度（当前帧最大值）';
-  const first = meta.notes?.[0] || `数据来源：${meta.source} · 指标 ${ch.code}（${ch.unit}） · ${yearSpan()} · ${isos.length} 个主体`;
-  const second = meta.notes?.[1] || `注：帧间线性插值仅为动画过渡、非统计值；颜色按末帧排名锁定主体；${scaleTxt}`;
-  // 末条固定附尺度模式，保证两种模式都可核验
-  return [first, second.endsWith('。') ? second + scaleTxt : second + '；' + scaleTxt];
-}
 
 export function computeRaceFrame(t, state, smooth = true) {
   const key = raceChannel();
@@ -73,7 +61,6 @@ export function computeRaceFrame(t, state, smooth = true) {
     title: meta.views.race.title, subtitle: meta.views.race.subtitle,
     axisLabel: meta.views.race.axisLabel || meta.channels[key].label,
     fmtv: v => fmt(v, raceFormat()),
-    notes: noteLines(state),
     rows: view.map(d => ({
       ...d,
       rank: target[d.iso], rankChange: rankChanges[d.iso],
@@ -112,8 +99,6 @@ export function renderRace(svg, frame) {
   chrome.append('text').attr('x', 860).attr('y', 82).attr('text-anchor', 'end').attr('font-size', 9).attr('letter-spacing', 3).attr('fill', '#5C91B2').text('GLOBAL YEAR');
   chrome.append('line').attr('x1', 40).attr('x2', 860).attr('y1', 92).attr('y2', 92)
     .attr('stroke', '#244963').attr('stroke-width', 1);
-  applyText(chrome.append('text'), frame.notes[0], 40, NOTE1_Y, 12, '#7898B4');
-  applyText(chrome.append('text'), frame.notes[1], 40, NOTE2_Y, 12, '#7898B4');
 
   const bar = layer.selectAll('g.bar').data(frame.rows, d => d.iso);
   bar.exit().remove();
@@ -178,8 +163,4 @@ export function drawRaceCanvas(ctx, frame) {
     ctx.fillStyle = '#9BC8E5'; ctx.font = font(fs);
     ctx.fillText(frame.fmtv(d.value), BAR_X + d.barW + 10, d.y);
   });
-
-  ctx.fillStyle = '#7898B4'; ctx.font = font(12);
-  ctx.fillText(frame.notes[0], 40, NOTE1_Y);
-  ctx.fillText(frame.notes[1], 40, NOTE2_Y);
 }
